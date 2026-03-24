@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Love Letter Archive</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --paper: #ecd9ad;
+      --paper-deep: #dcc392;
+      --paper-shadow: rgba(90, 62, 36, 0.18);
+      --ink: #563c2f;
+      --ink-soft: rgba(86, 60, 47, 0.72);
+      --env1: #ead1a2;
+      --env2: #dcbc86;
+      --wax1: #c75b68;
+      --wax2: #9c3d4b;
+      --bg1: #2a1d19;
+      --bg2: #4b352c;
+      --btn: rgba(241, 226, 195, 0.95);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(255, 225, 165, 0.16), transparent 14%),
+        radial-gradient(circle at 20% 16%, rgba(255, 217, 148, 0.08), transparent 18%),
+        radial-gradient(circle at 82% 18%, rgba(255, 217, 148, 0.06), transparent 18%),
+        linear-gradient(180deg, var(--bg1) 0%, #3b2a23 28%, var(--bg2) 62%, #2b1f1a 100%);
+      color: #fff;
+    }
+
+    /* 图书馆背景 */
+    .library-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bookshelf {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      background:
+        repeating-linear-gradient(
+          to right,
+          rgba(43, 29, 23, 0.96) 0 34px,
+          rgba(90, 63, 49, 0.98) 34px 46px,
+          rgba(65, 42, 33, 0.95) 46px 81px,
+          rgba(115, 84, 64, 0.98) 81px 92px
+        );
+      transform: scale(1.05);
+    }
+
+    .shelf-lines {
+      position: absolute;
+      inset: 0;
+      opacity: 0.7;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0 120px,
+          rgba(141, 104, 80, 0.45) 120px 126px
+        );
+    }
+
+    .arch-shadow {
+      position: absolute;
+      left: 50%;
+      top: 5%;
+      width: min(90vw, 980px);
+      height: 80%;
+      transform: translateX(-50%);
+      border-radius: 480px 480px 28px 28px / 280px 280px 28px 28px;
+      box-shadow:
+        inset 0 0 120px rgba(255, 224, 168, 0.04),
+        inset 0 -120px 120px rgba(0, 0, 0, 0.24),
+        0 0 100px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 232, 188, 0.06);
+    }
+
+    .lamp-glow {
+      position: absolute;
+      top: -70px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 218, 142, 0.24) 0%, rgba(255, 218, 142, 0.08) 40%, transparent 72%);
+      filter: blur(8px);
+      animation: glow 6s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { opacity: 0.9; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+    }
+
+    .dust {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 232, 180, 0.55);
+      box-shadow: 0 0 8px rgba(255, 223, 164, 0.4);
+      animation: floatDust linear infinite;
+    }
+
+    @keyframes floatDust {
+      from {
+        transform: translateY(110vh) translateX(0) scale(0.8);
+        opacity: 0;
+      }
+      20% { opacity: 1; }
+      to {
+        transform: translateY(-15vh) translateX(20px) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 860px);
+      height: min(88vh, 820px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1800px;
+      padding-top: 70px;
+    }
+
+    .hint {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      color: rgba(255, 234, 205, 0.76);
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .envelope-wrap {
+      position: relative;
+      width: min(78vw, 560px);
+      height: min(56vw, 470px);
+      min-height: 360px;
+      transition: transform 0.85s ease;
+    }
+
+    .envelope-wrap.open {
+      transform: translateY(28px);
+    }
+
+    .envelope-shadow {
+      position: absolute;
+      inset: auto 8% -20px 8%;
+      height: 34px;
+      background: rgba(0, 0, 0, 0.28);
+      filter: blur(18px);
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    /* 信封 */
+    .envelope {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 310px;
+      z-index: 3;
+      cursor: pointer;
+    }
+
+    .env-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      border: 1px solid rgba(120, 84, 53, 0.35);
+      background: linear-gradient(180deg, var(--env1) 0%, var(--env2) 100%);
+      box-shadow: 0 24px 60px rgba(24, 14, 10, 0.38);
+      overflow: hidden;
+    }
+
+    .env-front-left,
+    .env-front-right,
+    .env-front-bottom {
+      position: absolute;
+      background: linear-gradient(180deg, #e6cc9b 0%, #d9b982 100%);
+    }
+
+    .env-front-left {
+      left: 0;
+      bottom: 0;
+      width: 50%;
+      height: 72%;
+      clip-path: polygon(0 100%, 0 0, 100% 100%);
+      border-bottom-left-radius: 14px;
+    }
+
+    .env-front-right {
+      right: 0;
+      bottom: 0;
+      width: 50%;
+      height: 72%;
+      clip-path: polygon(100% 100%, 0 100%, 100% 0);
+      border-bottom-right-radius: 14px;
+    }
+
+    .env-front-bottom {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 48%;
+      clip-path: polygon(0 0, 50% 72%, 100% 0, 100% 100%, 0 100%);
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.26);
+    }
+
+    .env-flap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 58%;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.95s ease 0.2s;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .envelope-wrap.open .env-flap {
+      transform: rotateX(180deg);
+    }
+
+    .env-flap-shape {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #efdbb3 0%, #e0c692 100%);
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+    }
+
+    /* 更好看的做旧火漆印章 */
+    .wax-seal {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      transform: translate(-50%, -50%);
+      width: 76px;
+      height: 76px;
+      z-index: 7;
+      transition: opacity 0.28s ease 0.42s;
+    }
+
+    .wax-seal-inner {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, #e48792 0%, #cf5d6d 18%, #b44455 48%, #8f2f3f 100%);
+      box-shadow:
+        inset 6px 8px 10px rgba(255, 220, 220, 0.22),
+        inset -8px -10px 12px rgba(102, 24, 38, 0.28),
+        0 8px 18px rgba(0, 0, 0, 0.22),
+        0 0 0 3px rgba(120, 34, 46, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .wax-seal-inner::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.10), transparent 20%),
+        radial-gradient(circle at 85% 18%, rgba(255,255,255,0.06), transparent 16%),
+        radial-gradient(circle at 78% 82%, rgba(120, 25, 40, 0.16), transparent 18%),
+        radial-gradient(circle at 16% 78%, rgba(120, 25, 40, 0.14), transparent 16%);
+      mask: radial-gradient(circle, transparent 68%, black 69%);
+      -webkit-mask: radial-gradient(circle, transparent 68%, black 69%);
+      opacity: 0.95;
+    }
+
+    .wax-heart {
+      position: relative;
+      z-index: 2;
+      font-size: 26px;
+      line-height: 1;
+      color: rgba(120, 26, 42, 0.92);
+      text-shadow:
+        0 1px 0 rgba(255,255,255,0.10),
+        inset 0 -1px 0 rgba(0,0,0,0.15);
+      transform: translateY(-1px);
+      filter: drop-shadow(0 1px 1px rgba(255,255,255,0.05));
+    }
+
+    .wax-crack {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      width: 2px;
+      height: 56px;
+      transform: translateX(-50%) scaleY(0.2);
+      transform-origin: center top;
+      background: linear-gradient(
+        180deg,
+        rgba(120, 22, 34, 0.0) 0%,
+        rgba(97, 16, 28, 0.75) 18%,
+        rgba(67, 10, 20, 0.95) 50%,
+        rgba(97, 16, 28, 0.7) 82%,
+        rgba(120, 22, 34, 0.0) 100%
+      );
+      opacity: 0;
+      z-index: 4;
+      transition: opacity 0.18s ease, transform 0.2s ease;
+    }
+
+    .wax-piece {
+      position: absolute;
+      top: 0;
+      width: 38px;
+      height: 76px;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 32% 28%, #d86a79 0%, #c44e60 18%, #a63a4c 48%, #812636 100%);
+      box-shadow:
+        inset 4px 6px 8px rgba(255, 220, 220, 0.16),
+        inset -6px -8px 10px rgba(102, 24, 38, 0.22),
+        0 6px 14px rgba(0, 0, 0, 0.16);
+      transition: transform 0.34s ease, opacity 0.2s ease;
+    }
+
+    .wax-piece-left {
+      left: 0;
+      border-radius: 50% 0 0 50%;
+      clip-path: polygon(0 0, 86% 0, 76% 14%, 84% 26%, 72% 41%, 82% 58%, 70% 78%, 86% 100%, 0 100%);
+    }
+
+    .wax-piece-right {
+      right: 0;
+      border-radius: 0 50% 50% 0;
+      clip-path: polygon(14% 0, 100% 0, 100% 100%, 12% 100%, 24% 80%, 18% 60%, 28% 42%, 16% 26%, 26% 12%);
+    }
+
+    .envelope-wrap.cracking .wax-seal-inner {
+      animation: waxShake 0.22s ease 1;
+      opacity: 0.18;
+    }
+
+    @keyframes waxShake {
+      0% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-1px) rotate(-1deg); }
+      50% { transform: translateX(1px) rotate(1deg); }
+      75% { transform: translateX(-1px) rotate(-1deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+
+    .envelope-wrap.cracking .wax-crack {
+      opacity: 1;
+      transform: translateX(-50%) scaleY(1);
+    }
+
+    .envelope-wrap.cracking .wax-piece {
+      opacity: 1;
+    }
+
+    .envelope-wrap.cracking .wax-piece-left {
+      transform: translateX(-8px) rotate(-10deg);
+    }
+
+    .envelope-wrap.cracking .wax-piece-right {
+      transform: translateX(8px) rotate(10deg);
+    }
+
+    .envelope-wrap.open .wax-seal {
+      opacity: 0;
+    }
+
+    /* 信纸 */
+    .letter {
+      position: absolute;
+      left: 50%;
+      bottom: 118px;
+      transform: translateX(-50%) translateY(170px) scale(0.97);
+      width: min(72vw, 510px);
+      min-height: 590px;
+      max-height: 72vh;
+      padding: 46px 38px 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(124, 90, 57, 0.38);
+      color: var(--ink);
+      opacity: 0;
+      z-index: 1;
+      overflow: hidden;
+      box-shadow:
+        0 18px 40px rgba(34, 20, 13, 0.24),
+        inset 0 0 50px rgba(144, 103, 64, 0.10);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(120, 82, 48, 0.08), transparent 13%),
+        radial-gradient(circle at 82% 10%, rgba(124, 89, 56, 0.08), transparent 16%),
+        radial-gradient(circle at 88% 78%, rgba(138, 93, 58, 0.08), transparent 13%),
+        radial-gradient(circle at 20% 88%, rgba(120, 82, 48, 0.07), transparent 12%),
+        linear-gradient(180deg, #f2e2b8 0%, #ebd6a8 100%);
+      transition: transform 1.05s ease, opacity 0.78s ease;
+    }
+
+    .letter::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.32;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          transparent 0 33px,
+          rgba(113, 82, 53, 0.06) 33px 34px
+        ),
+        radial-gradient(circle at 8% 25%, rgba(114, 78, 46, 0.12) 0 22px, transparent 26px),
+        radial-gradient(circle at 89% 16%, rgba(114, 78, 46, 0.09) 0 18px, transparent 24px),
+        radial-gradient(circle at 84% 74%, rgba(114, 78, 46, 0.08) 0 20px, transparent 26px),
+        radial-gradient(circle at 14% 84%, rgba(114, 78, 46, 0.08) 0 18px, transparent 24px);
+      pointer-events: none;
+    }
+
+    .letter::after {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(129, 96, 63, 0.18);
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 10px rgba(110, 78, 45, 0.05),
+        inset 0 0 50px rgba(130, 88, 48, 0.04);
+    }
+
+    .letter-curl {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 138px;
+      height: 54px;
+      background: linear-gradient(180deg, rgba(255,245,220,0.78), rgba(217,191,145,0.38));
+      border-bottom-left-radius: 42px 20px;
+      box-shadow:
+        inset 0 -4px 8px rgba(135, 97, 61, 0.12),
+        -3px 5px 10px rgba(80, 53, 30, 0.12);
+      transform: skewX(-18deg);
+      opacity: 0.9;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .letter-curl::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      width: 92px;
+      height: 30px;
+      border-bottom-left-radius: 30px 18px;
+      background: rgba(255,255,255,0.14);
+    }
+
+    .envelope-wrap.open .letter {
+      transform: translateX(-50%) translateY(38px) scale(1);
+      opacity: 1;
+      z-index: 4;
+    }
+
+    .letter-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .letter-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      color: rgba(74, 52, 40, 0.68);
+      font-size: 13px;
+      letter-spacing: 0.8px;
+    }
+
+    .letter-mark {
+      font-style: italic;
+      opacity: 0.75;
+    }
+
+    .letter-title {
+      font-size: 30px;
+      margin-bottom: 22px;
+      color: #654735;
+      text-align: center;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+    }
+
+    .letter-intro {
+      font-size: 18px;
+      line-height: 2;
+      margin-bottom: 18px;
+      color: rgba(74, 52, 40, 0.86);
+      font-family: "FangSong", "STFangsong", serif;
+    }
+
+    .letter-quote {
+      font-size: 34px;
+      line-height: 1.8;
+      margin: 18px 0 28px;
+      color: #57392c;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-wrap: pretty;
+    }
+
+    .letter-quote.en {
+      font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive;
+      font-weight: 400;
+      letter-spacing: 0.4px;
+    }
+
+    .letter-quote.zh {
+      font-family: "FangSong", "STFangsong", serif;
+      font-weight: 500;
+    }
+
+    .letter-sign {
+      margin-top: 18px;
+      text-align: right;
+      color: rgba(74, 52, 40, 0.82);
+      line-height: 2;
+      font-size: 18px;
+      font-family: "FangSong", "STFangsong", serif;
+    }
+
+    .letter-sign-name {
+      font-size: 28px;
+      margin-top: 6px;
+    }
+
+    .letter-sign-name.en {
+      font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive;
+      font-weight: 400;
+    }
+
+    .letter-sign-name.zh {
+      font-family: "FangSong", "STFangsong", serif;
+    }
+
+    .controls {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 8;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      border: none;
+      padding: 12px 18px;
+      min-width: 118px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      color: #5d4032;
+      background: var(--btn);
+      box-shadow: 0 8px 20px rgba(25, 16, 12, 0.22);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: rgba(248, 236, 209, 0.98);
+      box-shadow: 0 12px 24px rgba(25, 16, 12, 0.26);
+    }
+
+    .heart-bubble {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 18px;
+      opacity: 0;
+      animation: bubbleRise 1.5s ease-out forwards;
+      filter: drop-shadow(0 2px 6px rgba(255, 160, 180, 0.35));
+    }
+
+    @keyframes bubbleRise {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.7);
+      }
+      12% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translateY(-110px) translateX(var(--float-x)) scale(1.45);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .stage {
+        padding-top: 90px;
+      }
+
+      .letter {
+        width: min(84vw, 510px);
+        min-height: 520px;
+        padding: 36px 24px 28px;
+      }
+
+      .envelope {
+        height: 290px;
+      }
+
+      .letter-title {
+        font-size: 24px;
+      }
+
+      .letter-quote {
+        font-size: 26px;
+      }
+
+      .letter-intro,
+      .letter-sign {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .letter {
+        min-height: 470px;
+        max-height: 66vh;
+      }
+
+      .letter-title {
+        font-size: 21px;
+      }
+
+      .letter-quote {
+        font-size: 22px;
+      }
+
+      .letter-sign-name {
+        font-size: 22px;
+      }
+
+      button {
+        min-width: 102px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="library-bg">
+    <div class="bookshelf"></div>
+    <div class="shelf-lines"></div>
+    <div class="arch-shadow"></div>
+    <div class="lamp-glow"></div>
+
+    <div class="dust" style="left:10%; animation-duration: 14s; animation-delay:-2s;"></div>
+    <div class="dust" style="left:18%; animation-duration: 18s; animation-delay:-6s;"></div>
+    <div class="dust" style="left:27%; animation-duration: 16s; animation-delay:-3s;"></div>
+    <div class="dust" style="left:42%; animation-duration: 20s; animation-delay:-10s;"></div>
+    <div class="dust" style="left:58%; animation-duration: 15s; animation-delay:-7s;"></div>
+    <div class="dust" style="left:73%; animation-duration: 19s; animation-delay:-4s;"></div>
+    <div class="dust" style="left:84%; animation-duration: 17s; animation-delay:-8s;"></div>
+  </div>
+
+  <div class="hint">点击信封，拆开一封尘封已久的情书</div>
+
+  <div class="stage">
+    <div class="envelope-wrap" id="envelopeWrap">
+      <div class="envelope-shadow"></div>
+
+      <div class="letter" id="letterPaper">
+        <div class="letter-curl"></div>
+
+        <div class="letter-content">
+          <div class="letter-top">
+            <div id="countryInfo">From England</div>
+            <div class="letter-mark" id="ageInfo">400 years ago</div>
+          </div>
+
+          <div class="letter-title">Love Letter Archive</div>
+
+          <div class="letter-intro" id="letterIntro">
+            展信佳，这是一封来自 400 年前、来自英国的情书：
+          </div>
+
+          <div class="letter-quote en" id="letterQuote">
+            “Shall I compare thee to a summer’s day? Thou art more lovely and more temperate.”
+          </div>
+
+          <div class="letter-sign">
+            此致<br/>
+            爱与思念
+            <div class="letter-sign-name en" id="letterAuthor">William Shakespeare</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="envelope" id="envelope">
+        <div class="env-back"></div>
+        <div class="env-flap">
+          <div class="env-flap-shape"></div>
+        </div>
+        <div class="env-front-left"></div>
+        <div class="env-front-right"></div>
+        <div class="env-front-bottom"></div>
+
+        <div class="wax-seal">
+          <div class="wax-seal-inner">
+            <div class="wax-heart">❤</div>
+          </div>
+          <div class="wax-crack"></div>
+          <div class="wax-piece wax-piece-left"></div>
+          <div class="wax-piece wax-piece-right"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="openBtn">拆开信</button>
+    <button id="closeBtn">收好信</button>
+    <button id="nextBtn">再来一封</button>
+  </div>
+
+  <script>
+    const letters = [
+      {
+        text: "Shall I compare thee to a summer’s day? Thou art more lovely and more temperate.",
+        source: "William Shakespeare",
+        country: "England",
+        yearsAgo: 400,
+        lang: "en"
+      },
+      {
+        text: "My bounty is as boundless as the sea, my love as deep.",
+        source: "William Shakespeare",
+        country: "England",
+        yearsAgo: 400,
+        lang: "en"
+      },
+      {
+        text: "I would not wish any companion in the world but you.",
+        source: "William Shakespeare",
+        country: "England",
+        yearsAgo: 400,
+        lang: "en"
+      },
+      {
+        text: "You have bewitched me, body and soul.",
+        source: "Jane Austen",
+        country: "England",
+        yearsAgo: 210,
+        lang: "en"
+      },
+      {
+        text: "Whatever our souls are made of, his and mine are the same.",
+        source: "Emily Brontë",
+        country: "England",
+        yearsAgo: 180,
+        lang: "en"
+      },
+      {
+        text: "I have for the first time found what I can truly love—I have found you.",
+        source: "Charlotte Brontë",
+        country: "England",
+        yearsAgo: 180,
+        lang: "en"
+      },
+      {
+        text: "The minute I heard my first love story, I started looking for you.",
+        source: "Rumi",
+        country: "Persia",
+        yearsAgo: 750,
+        lang: "en"
+      },
+      {
+        text: "我住长江头，君住长江尾。日日思君不见君，共饮长江水。",
+        source: "李之仪",
+        country: "中国",
+        yearsAgo: 900,
+        lang: "zh"
+      },
+      {
+        text: "只愿君心似我心，定不负相思意。",
+        source: "李之仪",
+        country: "中国",
+        yearsAgo: 900,
+        lang: "zh"
+      },
+      {
+        text: "山有木兮木有枝，心悦君兮君不知。",
+        source: "《越人歌》",
+        country: "中国",
+        yearsAgo: 2000,
+        lang: "zh"
+      },
+      {
+        text: "愿得一心人，白头不相离。",
+        source: "卓文君",
+        country: "中国",
+        yearsAgo: 2000,
+        lang: "zh"
+      },
+      {
+        text: "玲珑骰子安红豆，入骨相思知不知。",
+        source: "温庭筠",
+        country: "中国",
+        yearsAgo: 1100,
+        lang: "zh"
+      },
+      {
+        text: "两情若是久长时，又岂在朝朝暮暮。",
+        source: "秦观",
+        country: "中国",
+        yearsAgo: 900,
+        lang: "zh"
+      },
+      {
+        text: "死生契阔，与子成说。执子之手，与子偕老。",
+        source: "《诗经》",
+        country: "中国",
+        yearsAgo: 2500,
+        lang: "zh"
+      },
+      {
+        text: "晓看天色暮看云，行也思君，坐也思君。",
+        source: "唐寅",
+        country: "中国",
+        yearsAgo: 500,
+        lang: "zh"
+      }
+    ];
+
+    const envelopeWrap = document.getElementById("envelopeWrap");
+    const envelope = document.getElementById("envelope");
+    const openBtn = document.getElementById("openBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const countryInfo = document.getElementById("countryInfo");
+    const ageInfo = document.getElementById("ageInfo");
+    const letterIntro = document.getElementById("letterIntro");
+    const letterQuote = document.getElementById("letterQuote");
+    const letterAuthor = document.getElementById("letterAuthor");
+
+    let current = 0;
+    let isOpen = false;
+    let isAnimating = false;
+
+    function renderLetter(index) {
+      const item = letters[index];
+
+      countryInfo.textContent = item.lang === "zh" ? `来自${item.country}` : `From ${item.country}`;
+      ageInfo.textContent = item.lang === "zh" ? `${item.yearsAgo} 年前` : `${item.yearsAgo} years ago`;
+      letterIntro.textContent = `展信佳，这是一封来自 ${item.yearsAgo} 年前、来自${item.country}的情书：`;
+      letterQuote.textContent = `“${item.text}”`;
+      letterAuthor.textContent = item.source;
+
+      if (item.lang === "zh") {
+        letterQuote.className = "letter-quote zh";
+        letterAuthor.className = "letter-sign-name zh";
+      } else {
+        letterQuote.className = "letter-quote en";
+        letterAuthor.className = "letter-sign-name en";
+      }
+    }
+
+    function createHeartBurst() {
+      const rect = envelopeWrap.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const topY = rect.top + rect.height * 0.52;
+      const hearts = ["💗", "💖", "💕", "💘", "💞", "❤"];
+
+      for (let i = 0; i < 14; i++) {
+        const bubble = document.createElement("div");
+        bubble.className = "heart-bubble";
+        bubble.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+        bubble.style.left = centerX + (Math.random() * 90 - 45) + "px";
+        bubble.style.top = topY + (Math.random() * 24 - 12) + "px";
+        bubble.style.setProperty("--float-x", (Math.random() * 120 - 60) + "px");
+        bubble.style.animationDelay = (Math.random() * 0.15) + "s";
+        bubble.style.fontSize = (16 + Math.random() * 14) + "px";
+        document.body.appendChild(bubble);
+        setTimeout(() => bubble.remove(), 1600);
+      }
+    }
+
+    function openLetter() {
+      if (isOpen || isAnimating) return;
+      isAnimating = true;
+
+      envelopeWrap.classList.add("cracking");
+
+      setTimeout(() => {
+        envelopeWrap.classList.add("open");
+        isOpen = true;
+        createHeartBurst();
+      }, 420);
+
+      setTimeout(() => {
+        isAnimating = false;
+      }, 1200);
+    }
+
+    function closeLetter() {
+      if (!isOpen || isAnimating) return;
+      isAnimating = true;
+
+      envelopeWrap.classList.remove("open");
+
+      setTimeout(() => {
+        envelopeWrap.classList.remove("cracking");
+        isOpen = false;
+        isAnimating = false;
+      }, 820);
+    }
+
+    function nextLetter() {
+      current = (current + 1) % letters.length;
+      renderLetter(current);
+      if (isOpen) createHeartBurst();
+    }
+
+    openBtn.addEventListener("click", openLetter);
+    closeBtn.addEventListener("click", closeLetter);
+    nextBtn.addEventListener("click", nextLetter);
+
+    envelope.addEventListener("click", () => {
+      if (!isOpen) openLetter();
+    });
+
+    renderLetter(current);
+  </script>
+</body>
+</html>
